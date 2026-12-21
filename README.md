@@ -4,9 +4,9 @@ Medição independente do servidor: a cada 5 minutos (agenda do GitHub Actions, 
 a página inicial e `assets/versao.json` precisam responder HTTP 200 em até 15 s.
 Dados brutos em `dados/AAAA-MM.csv`. Medição iniciada em 21/12/2026.
 
-Atualizado em 21/12/2026 16:21 UTC.
+Atualizado em 21/12/2026 17:20 UTC.
 
 | Período | Checagens | Disponibilidade |
 |---|---|---|
-| Últimos 30 dias | 2 | 100.00% |
-| 2026-12 | 2 | 100.00% |
+| Últimos 30 dias | 3 | 100.00% |
+| 2026-12 | 3 | 100.00% |
