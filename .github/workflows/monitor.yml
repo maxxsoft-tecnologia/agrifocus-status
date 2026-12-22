@@ -1,25 +1,46 @@
 name: monitor
+# A agenda do GitHub Actions atrasa ou pula execuções (em 21-22/12 rodou 2 vezes em 10 horas).
+# Por isso cada execução fica ~5h45 no ar medindo a cada 5 minutos e, ao terminar, dispara a próxima.
+# A agenda de hora em hora só serve de reserva para religar a cadeia se ela cair.
 on:
   schedule:
-    - cron: "2-59/5 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: monitor
   cancel-in-progress: false
 jobs:
   checar:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
-      - name: Checar agrifocus.app
-        run: bash scripts/checar.sh
-      - name: Gravar
+      - name: Medir a cada 5 minutos
+        env:
+          DURACAO_MIN: "345"
         run: |
           git config user.name "monitor-agrifocus"
           git config user.email "monitor@users.noreply.github.com"
-          git add dados README.md
-          git commit -q -m "monitor: $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
-          for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
+          gravar() {
+            git add dados README.md
+            git commit -q -m "monitor: $(date -u +%Y-%m-%dT%H:%MZ)" || return 0
+            for i in 1 2 3; do git pull -q --rebase && git push -q && return 0; sleep 5; done
+          }
+          FIM=$(( $(date +%s) + DURACAO_MIN * 60 ))
+          N=0
+          while [ "$(date +%s)" -lt "$FIM" ]; do
+            bash scripts/checar.sh
+            N=$((N + 1))
+            # grava no repositório a cada 6 medições (30 min) para não gerar um commit por medição
+            if [ $((N % 6)) -eq 0 ]; then gravar; fi
+            sleep 300
+          done
+          gravar
+      - name: Encadear a próxima execução
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run monitor --repo "$GITHUB_REPOSITORY" --ref main
