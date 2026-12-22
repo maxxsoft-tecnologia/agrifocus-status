@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="300">
+<title>Status — AgriFocus</title>
+<style>
+  :root {
+    --fundo: #f6f8f7; --cartao: #ffffff; --texto: #1d2a24; --suave: #5f6f67; --borda: #dfe6e2;
+    --ok: #2e9d5b; --alerta: #d99a1b; --falha: #d0453b; --vazio: #d5ddd9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --fundo: #121816; --cartao: #1b2320; --texto: #e6eeea; --suave: #9aaba2; --borda: #2c3632; --vazio: #34403b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--fundo); color: var(--texto); }
+  main { max-width: 880px; margin: 0 auto; padding: 32px 20px 48px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0; }
+  h1 span { color: var(--ok); }
+  .sub { color: var(--suave); font-size: 14px; }
+  .faixa { border-radius: 12px; padding: 20px 22px; color: #fff; display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+  .faixa .icone { font-size: 28px; line-height: 1; }
+  .faixa strong { font-size: 20px; display: block; }
+  .faixa small { opacity: .92; font-size: 14px; }
+  .ok { background: var(--ok); } .falha { background: var(--falha); } .alerta { background: var(--alerta); } .carregando { background: var(--suave); }
+  .numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .cartao { background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; padding: 16px 18px; }
+  .numeros .valor { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .numeros .rotulo { color: var(--suave); font-size: 13px; margin-top: 2px; }
+  section.cartao { margin-bottom: 20px; }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  .barras { display: flex; gap: 3px; overflow: hidden; height: 38px; margin: 14px 0 6px; }
+  .barras i { flex: 1; border-radius: 2px; background: var(--vazio); min-width: 1px; }
+  .barras i.ok { background: var(--ok); } .barras i.alerta { background: var(--alerta); } .barras i.falha { background: var(--falha); }
+  .barras i:hover { opacity: .7; }
+  .eixo { display: flex; justify-content: space-between; color: var(--suave); font-size: 12px; }
+  .legenda { display: flex; gap: 14px; flex-wrap: wrap; color: var(--suave); font-size: 12px; margin-top: 10px; }
+  .legenda b { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--borda); }
+  th { color: var(--suave); font-weight: 600; font-size: 13px; }
+  td.num { font-variant-numeric: tabular-nums; }
+  .nada { color: var(--suave); font-size: 14px; margin: 10px 0 0; }
+  footer { color: var(--suave); font-size: 13px; line-height: 1.5; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>AgriFocus <span>·</span> status</h1>
+    <div class="sub">Horários no fuso de Brasília</div>
+  </header>
+
+  <div id="faixa" class="faixa carregando">
+    <div class="icone" id="icone">…</div>
+    <div><strong id="titulo">Carregando medições</strong><small id="detalhe"></small></div>
+  </div>
+
+  <div class="numeros">
+    <div class="cartao"><div class="valor" id="d24">—</div><div class="rotulo">Disponibilidade nas últimas 24 h</div></div>
+    <div class="cartao"><div class="valor" id="d7">—</div><div class="rotulo">Últimos 7 dias</div></div>
+    <div class="cartao"><div class="valor" id="d30">—</div><div class="rotulo">Últimos 30 dias</div></div>
+    <div class="cartao"><div class="valor" id="ms">—</div><div class="rotulo">Tempo médio de resposta (24 h)</div></div>
+  </div>
+
+  <section class="cartao">
+    <h2>Últimas 24 horas</h2>
+    <div class="sub">Cada barra cobre 30 minutos (6 checagens). Passe o mouse para ver o horário.</div>
+    <div class="barras" id="b24"></div>
+    <div class="eixo"><span id="b24ini"></span><span>agora</span></div>
+  </section>
+
+  <section class="cartao">
+    <h2>Últimos 30 dias</h2>
+    <div class="sub">Cada barra é um dia.</div>
+    <div class="barras" id="b90"></div>
+    <div class="eixo"><span id="b90ini"></span><span>hoje</span></div>
+    <div class="legenda">
+      <span><b style="background:var(--ok)"></b>100% no ar</span>
+      <span><b style="background:var(--alerta)"></b>99% a 99,99%</span>
+      <span><b style="background:var(--falha)"></b>abaixo de 99%</span>
+      <span><b style="background:var(--vazio)"></b>sem medição</span>
+    </div>
+  </section>
+
+  <section class="cartao">
+    <h2>Quedas registradas</h2>
+    <div class="sub">Checagens seguidas com falha viram uma queda só.</div>
+    <div id="quedas"></div>
+  </section>
+
+  <footer>
+    Medição feita de fora do servidor, pelo GitHub Actions, a cada 5 minutos: a página inicial e o arquivo de versão
+    da agrifocus.app precisam responder em até 15 segundos. Esta página fica hospedada no GitHub, separada da
+    agrifocus.app, para continuar no ar mesmo quando o sistema cai. As medições são publicadas aqui a cada 30 minutos,
+    e a página se recarrega sozinha a cada 5 minutos. Medição iniciada em 21/12/2026.
+    <a href="https://github.com/maxxsoft-tecnologia/agrifocus-status/tree/main/dados">Dados brutos</a>.
+  </footer>
+</main>
+
+<script>
+const INICIO = '2026-12'; // primeiro mês com medição: evita buscar arquivos que não existem
+const MIN = 60 * 1000, HORA = 60 * MIN, DIA = 24 * HORA;
+const fmtDataHora = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const fmtHora = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
+const fmtDia = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });
+const fmtChaveDia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }); // AAAA-MM-DD no fuso de Brasília
+const pct = v => v === null ? '—' : v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+const $ = id => document.getElementById(id);
+
+function meses(agora, n) {
+  const r = [];
+  for (let i = 0; i < n; i++) {
+    const d = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth() - i, 1));
+    r.push(d.toISOString().slice(0, 7));
+  }
+  return r;
+}
+
+async function carregar() {
+  const agora = new Date();
+  const arquivos = meses(agora, 2).filter(m => m >= INICIO).map(m => `dados/${m}.csv?t=${Math.floor(agora / (5 * MIN))}`);
+  const textos = await Promise.all(arquivos.map(a => fetch(a).then(r => r.ok ? r.text() : '').catch(() => '')));
+  const linhas = [];
+  for (const t of textos) {
+    for (const l of t.trim().split('\n').slice(1)) {
+      const [data, hs, hms, vs, vms, ok] = l.split(',');
+      if (!data) continue;
+      linhas.push({ t: new Date(data), hs, vs, ms: (+hms + +vms) / 2, ok: ok.trim() === '1' });
+    }
+  }
+  linhas.sort((a, b) => a.t - b.t);
+  return { agora, linhas };
+}
+
+function disponibilidade(rs) { return rs.length ? 100 * rs.filter(r => r.ok).length / rs.length : null; }
+
+function render({ agora, linhas }) {
+  if (!linhas.length) { $('titulo').textContent = 'Sem medições disponíveis'; return; }
+  const ult = linhas[linhas.length - 1];
+  const idadeMin = Math.round((agora - ult.t) / MIN);
+  const faixa = $('faixa');
+  // as medições chegam aqui em lotes de 30 min; acima de 50 min sem dado novo, o próprio monitor está atrasado
+  if (idadeMin > 50) {
+    faixa.className = 'faixa alerta'; $('icone').textContent = '⏱';
+    $('titulo').textContent = 'Medição atrasada';
+  } else if (ult.ok) {
+    faixa.className = 'faixa ok'; $('icone').textContent = '✓';
+    $('titulo').textContent = 'AgriFocus no ar';
+  } else {
+    faixa.className = 'faixa falha'; $('icone').textContent = '✕';
+    $('titulo').textContent = 'AgriFocus fora do ar na última checagem';
+  }
+  $('detalhe').textContent = `Última checagem em ${fmtDataHora.format(ult.t)} (há ${idadeMin} min)`;
+
+  const desde = ms => linhas.filter(r => agora - r.t <= ms);
+  const u24 = desde(DIA);
+  $('d24').textContent = pct(disponibilidade(u24));
+  $('d7').textContent = pct(disponibilidade(desde(7 * DIA)));
+  $('d30').textContent = pct(disponibilidade(desde(30 * DIA)));
+  $('ms').textContent = u24.length ? Math.round(u24.reduce((s, r) => s + r.ms, 0) / u24.length).toLocaleString('pt-BR') + ' ms' : '—';
+
+  // 24 h: 48 janelas de 30 minutos; a janela fica vermelha se qualquer checagem dela falhou
+  const b24 = $('b24'), ini24 = agora - DIA;
+  const janelas = Array.from({ length: 48 }, () => []);
+  for (const r of u24) janelas[Math.min(47, Math.floor((r.t - ini24) / (30 * MIN)))].push(r);
+  janelas.forEach((js, i) => {
+    const el = document.createElement('i');
+    const t = new Date(ini24 + i * 30 * MIN), faixaHora = `${fmtHora.format(t)}–${fmtHora.format(new Date(+t + 30 * MIN))}`;
+    if (js.length) {
+      const falhas = js.filter(r => !r.ok).length;
+      el.className = falhas ? 'falha' : 'ok';
+      const media = Math.round(js.reduce((s, r) => s + r.ms, 0) / js.length);
+      el.title = `${faixaHora} — ${falhas ? falhas + ' de ' + js.length + ' checagens com falha' : js.length + ' checagens no ar'}, média ${media} ms`;
+    } else el.title = `${faixaHora} — sem medição`;
+    b24.appendChild(el);
+  });
+  $('b24ini').textContent = fmtHora.format(new Date(ini24));
+
+  // 30 dias por dia do calendário de Brasília
+  const porDia = {};
+  for (const r of linhas) (porDia[fmtChaveDia.format(r.t)] ||= []).push(r);
+  const b90 = $('b90');
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(agora - i * DIA), rs = porDia[fmtChaveDia.format(d)];
+    const el = document.createElement('i');
+    if (rs) {
+      const p = disponibilidade(rs);
+      el.className = p >= 99.995 ? 'ok' : p >= 99 ? 'alerta' : 'falha';
+      el.title = `${fmtDia.format(d)} — ${pct(p)} (${rs.length} checagens)`;
+    } else el.title = `${fmtDia.format(d)} — sem medição`;
+    b90.appendChild(el);
+  }
+  $('b90ini').textContent = fmtDia.format(new Date(agora - 29 * DIA));
+
+  // quedas: sequências de falhas consecutivas
+  const quedas = [];
+  let atual = null;
+  linhas.forEach((r, i) => {
+    if (!r.ok) {
+      if (!atual) atual = { ini: r.t, fim: null, n: 0, ult: r };
+      atual.n++; atual.ult = r;
+    } else if (atual) { atual.fim = r.t; quedas.push(atual); atual = null; }
+  });
+  if (atual) quedas.push(atual);
+  const q = $('quedas');
+  if (!quedas.length) { q.innerHTML = '<p class="nada">Nenhuma queda registrada desde o início da medição.</p>'; return; }
+  const linhasHtml = quedas.reverse().slice(0, 15).map(x => {
+    const dur = x.fim ? Math.max(1, Math.round((x.fim - x.ini) / MIN)) + ' min (aprox.)' : 'em andamento';
+    const motivo = `página ${x.ult.hs === '000' ? 'sem resposta' : 'HTTP ' + x.ult.hs}, versão ${x.ult.vs === '000' ? 'sem resposta' : 'HTTP ' + x.ult.vs}`;
+    return `<tr><td>${fmtDataHora.format(x.ini)}</td><td class="num">${dur}</td><td class="num">${x.n}</td><td>${motivo}</td></tr>`;
+  }).join('');
+  q.innerHTML = `<table><thead><tr><th>Início</th><th>Duração</th><th>Checagens com falha</th><th>Resposta</th></tr></thead><tbody>${linhasHtml}</tbody></table>`;
+}
+
+carregar().then(render).catch(e => { $('titulo').textContent = 'Não foi possível ler as medições'; $('detalhe').textContent = String(e); });
+</script>
+</body>
+</html>
