@@ -7,9 +7,9 @@ Dados brutos em `dados/AAAA-MM.csv` (horário UTC). Medição iniciada em 21/12/
 
 **Página de status:** https://maxxsoft-tecnologia.github.io/agrifocus-status/
 
-Atualizado em 26/12/2026 07:10 (horário de Brasília).
+Atualizado em 26/12/2026 07:40 (horário de Brasília).
 
 | Período | Checagens | Disponibilidade |
 |---|---|---|
-| Últimos 30 dias | 1106 | 100.00% |
-| 2026-12 | 1106 | 100.00% |
+| Últimos 30 dias | 1112 | 100.00% |
+| 2026-12 | 1112 | 100.00% |
